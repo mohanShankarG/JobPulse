@@ -6,12 +6,14 @@ from urllib.parse import urlsplit
 from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 ROOT=Path(__file__).resolve().parent
-STATE=Path(os.getenv("LOCALAPPDATA",str(ROOT)))/"MohanJobAlerts"
-STATE.mkdir(exist_ok=True)
+STATE=Path(os.getenv("JOBPULSE_STATE_DIR") or Path(os.getenv("LOCALAPPDATA",str(ROOT)))/"MohanJobAlerts")
+STATE.mkdir(parents=True,exist_ok=True)
 IST=timezone(timedelta(hours=5,minutes=30))
 logging.basicConfig(filename=STATE/"alerts.log",level=logging.INFO,format="%(asctime)s %(message)s")
-CFG=json.loads((ROOT/"settings.json").read_text(encoding="utf-8-sig"))
-MAIL=CFG["email"]
+CFG_PATH=ROOT/"settings.json"
+if not CFG_PATH.exists():CFG_PATH=ROOT/"settings.example.json"
+CFG=json.loads(CFG_PATH.read_text(encoding="utf-8-sig"))
+MAIL=os.getenv("GMAIL_EMAIL",CFG["email"]).strip()
 CURL=str(Path(os.environ["SystemRoot"])/"System32/curl.exe") if os.name=="nt" else "curl"
 def rx(p,s): return re.search(p,s,re.I)
 def get(url):
@@ -131,10 +133,13 @@ def search(now):
     logging.info('%s feeds=%d errors=%s',title,len(sources),errors)
     return title,body,rows
 def password():
+    env_pw=os.getenv("GMAIL_APP_PASSWORD")
+    if env_pw:return env_pw.strip().replace(' ','')
     ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
     code="$ErrorActionPreference='Stop';$s=Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'MohanJobAlerts\\gmail.dat')|ConvertTo-SecureString;[System.Net.NetworkCredential]::new('', $s).Password"
     return subprocess.check_output([str(ps),'-NoProfile','-NonInteractive','-Command',code],timeout=30,text=True).strip().replace(' ','')
 def send(title,body):
+    if not MAIL or MAIL=='your-email@example.com':raise RuntimeError('GMAIL_EMAIL not configured')
     msg=EmailMessage();msg['From']=MAIL;msg['To']=MAIL;msg['Subject']=title
     msg.set_content(title+'\nOpen this email in HTML for details.');msg.add_alternative(body,subtype='html')
     pw=password()

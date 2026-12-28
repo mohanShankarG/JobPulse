@@ -27,7 +27,19 @@
 - Built-in Windows **`curl.exe`** and internet access
 - A Gmail account with **2-Step Verification** and a dedicated 16-character **App Password**
 
-## Setup
+## Cloud Setup (GitHub Actions — no PC required)
+
+JobPulse includes [`.github/workflows/jobpulse.yml`](.github/workflows/jobpulse.yml) to run automatically every day at **07:00 IST** (`01:30 UTC`) on GitHub-hosted Linux runners.
+
+1. In your GitHub repo, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `GMAIL_EMAIL` — your Gmail address (sender and recipient)
+   - `GMAIL_APP_PASSWORD` — your 16-character Gmail App Password
+2. Open the **Actions** tab → **JobPulse Daily Alerts** → **Run workflow** to test immediately (`send` runs the full digest and emails you; `test` sends a quick delivery check; `preview` searches without emailing).
+3. Deduplication state (`sent.json`, `last.txt`) is persisted between daily runs using GitHub Actions cache.
+
+> Note: On a **Public** repository, workflow run logs are visible to anyone. Consider changing repository visibility to **Private** if you want private run logs.
+
+## Windows Setup (Local)
 
 1. Copy `settings.example.json` to `settings.json` and update:
    - `email` — your Gmail address (used as both sender and recipient)

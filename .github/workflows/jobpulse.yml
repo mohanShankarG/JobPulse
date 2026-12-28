@@ -1,0 +1,66 @@
+name: JobPulse Daily Alerts
+
+on:
+  schedule:
+    # 07:00 IST = 01:30 UTC
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Action to run"
+        required: true
+        default: "send"
+        type: choice
+        options:
+          - send
+          - test
+          - preview
+          - daily
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobpulse-alerts
+  cancel-in-progress: false
+
+jobs:
+  run-alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore dedup state
+        uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: jobpulse-state-${{ github.run_id }}
+          restore-keys: |
+            jobpulse-state-
+
+      - name: Run JobPulse
+        env:
+          JOBPULSE_STATE_DIR: .state
+          GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python3 alerts.py daily
+          else
+            python3 alerts.py "${{ inputs.action }}"
+          fi
+
+      - name: Save dedup state
+        if: success() && (github.event_name == 'schedule' || inputs.action == 'send' || inputs.action == 'daily')
+        uses: actions/cache/save@v4
+        with:
+          path: .state
+          key: jobpulse-state-${{ github.run_id }}

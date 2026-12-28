@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 *.log
+.state/
 .mohan-alerts
 settings.json
 gmail.dat
