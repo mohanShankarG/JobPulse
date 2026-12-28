@@ -1,0 +1,43 @@
+{
+  "email": "your-email@example.com",
+  "skills": {
+    "MERN": "\\bMERN\\b",
+    "React": "\\bReact(?:\\.?js)?\\b",
+    "Node.js": "\\bnode[ .-]?js\\b",
+    "Express": "\\bexpress(?:\\.?js)?\\b",
+    "Python": "\\bPython\\b",
+    "MongoDB": "mongo(db)?\\b",
+    "PostgreSQL": "postgres(ql)?",
+    "FastAPI": "fast ?api",
+    "OpenCV": "opencv",
+    "YOLO": "yolo",
+    "PyTorch": "pytorch",
+    "CUDA": "\\bcuda\\b",
+    "Docker": "docker",
+    "REST": "\\bREST(ful)?\\b",
+    "Redis": "\\bredis\\b",
+    "JavaScript": "javascript",
+    "SQL": "\\bSQL\\b",
+    "Git": "\\bgit\\b"
+  },
+  "check": [
+    "Django",
+    "React Native",
+    "Kubernetes",
+    "AWS",
+    "Azure",
+    "TypeScript",
+    "Java",
+    "Angular",
+    "Next.js",
+    "TensorFlow",
+    "GCP",
+    "LLM",
+    "LangChain",
+    "Go",
+    "Kafka",
+    "GraphQL",
+    "Spring Boot"
+  ],
+  "prior": []
+}

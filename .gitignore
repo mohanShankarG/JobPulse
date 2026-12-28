@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.log
+.mohan-alerts
+settings.json
+gmail.dat
+sent.json
+last.txt
+latest.html
+lock
+python.txt
