@@ -7,13 +7,13 @@
 - **Zero pip dependencies:** Uses Python 3.10+ standard library and Windows built-in `curl.exe`.
 - **Multi-source monitoring:** Scans **46 Ashby** boards (`boards.txt`) and **8 SmartRecruiters** India feeds (`smart.txt`).
 - **Rule-based filtering:**
-  - Posted within the last **48 hours** (IST timestamps)
+  - Posted within the last **72 hours** (IST timestamps)
   - **Permanent, full-time** roles (excludes contract/fixed-term/temporary/part-time and fee/Telegram scam indicators)
   - **2–5 minimum years** of experience
   - **Locations:** Hyderabad, Bengaluru, Pune, Chennai (Remote/Hybrid/Onsite), or Remote India
   - **Compensation:** INR **9–15 LPA** overlap or undisclosed
   - **Role targeting:** Full Stack, Backend, MERN, Node.js, Python, Computer Vision, Software/Applied AI/ML/Web Engineer/Developer (excludes intern, lead, manager, staff, principal, QA/SDET, architect, director, mobile, sales, support, trainee)
-  - **Fit score:** Minimum **75%** estimated match based on configured skills, experience, project relevance, and skill gaps (top **20** matches per digest)
+  - **Fit score:** Minimum **65%** estimated match based on configured skills, experience, project relevance, and skill gaps (top **20** matches per digest)
 - **Link verification:** Checks each application URL resolves to a supported domain (`jobs.ashbyhq.com`, `jobs.smartrecruiters.com`, `apply.smartrecruiters.com`) and rejects expired/closed listings.
 - **Deduplication:** Tracks previously sent links and company+title keys in `sent.json` alongside manual exclusions in `settings.json` (`prior`).
 - **Secure credential storage:** Gmail App Password is encrypted for your Windows user via **DPAPI** and stored outside the repo in `%LOCALAPPDATA%\MohanJobAlerts\gmail.dat`.

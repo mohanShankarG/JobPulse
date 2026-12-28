@@ -8,7 +8,7 @@ class Tests(unittest.TestCase):
   self.row=dict(company='Sample',title='Full Stack Engineer',loc='Hyderabad, India',mode='Hybrid',stamp=self.now.isoformat(),body='3-5 years React Node.js Express MongoDB Python REST APIs. 2 days in office.',url='https://jobs.ashbyhq.com/example/test/application',perm=True)
  def job(self,**changes):return a.assess(**(self.row|changes))
  def test_time(self):
-  for h,ok in [(0,True),(48,True),(48.01,False),(-1,False)]:
+  for h,ok in [(0,True),(72,True),(72.01,False),(-1,False)]:
    self.assertEqual(a.fresh((self.now-a.timedelta(hours=h)).isoformat(),self.now),ok)
  def test_hybrid(self):self.assertIn('2 days in office',self.job()['mode'])
  def test_remote(self):self.assertEqual(self.job(loc='India',mode='Remote',body=self.row['body'].split('2 days')[0])['mode'],'Remote')

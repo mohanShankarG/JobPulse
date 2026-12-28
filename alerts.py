@@ -20,7 +20,7 @@ def get(url):
     raw=subprocess.check_output([CURL,'-q','-fsS','--proto','=https','--connect-timeout','8','--max-time','24',url],stderr=subprocess.DEVNULL,timeout=28)
     return json.loads(raw)
 def fresh(stamp,now):
-    try:return timedelta(0)<=now-datetime.fromisoformat(stamp.replace('Z','+00:00'))<=timedelta(hours=48)
+    try:return timedelta(0)<=now-datetime.fromisoformat(stamp.replace('Z','+00:00'))<=timedelta(hours=72)
     except (ValueError,TypeError,AttributeError):return False
 def norm(s):return re.sub('[^a-z0-9]','',s.lower())
 def citymode(loc,mode):
@@ -57,7 +57,7 @@ def assess(company,title,loc,mode,stamp,body,url,perm,salary='',source=''):
     if not any(x in hits for x in ['Python','Node.js','MERN','React','OpenCV','YOLO','PyTorch','FastAPI']):return
     relevant=bool(rx('computer vision|object detection|video analytics|traffic|e-commerce|ecommerce|full.stack|MERN|restful|rest api|image processing|CRM|geospatial',text))
     score=min(96,48+min(len(hits),7)*5+10*relevant+(8 if int(yrs[1])<=3 else 4 if int(yrs[1])==4 else -5)-min(len(gaps),5)*3)
-    if score<75:return
+    if score<65:return
     rank,city,m=place
     days=rx(r'(?:one|two|three|four|five|six|[1-6])(?:\s*[-–]\s*[1-6])?\s*days?\b.{0,26}?(?:office|onsite|on-site)',body)
     if days and m=='Remote':return
@@ -73,7 +73,7 @@ def fetch(item,now):
             for j in data['jobs']:
                 if not fresh(j.get('publishedAt'),now) or j.get('employmentType')!='FullTime' or not j.get('isListed'):continue
                 for loc in [j['location']]+[l.get('location','') for l in j.get('secondaryLocations') or []]:
-                    x=assess(b,j['title'],loc,j.get('workplaceType'),j['publishedAt'],j.get('descriptionPlain') or '',j.get('applyUrl'),False,(j.get('compensation') or {}).get('scrapeableCompensationSalarySummary') or '','Ashby')
+                    x=assess(b,j['title'],loc,j.get('workplaceType'),j['publishedAt'],j.get('descriptionPlain') or '',j.get('applyUrl'),True,(j.get('compensation') or {}).get('scrapeableCompensationSalarySummary') or '','Ashby')
                     if x:out.append(x);break
         else:
             base='https://api.smartrecruiters.com/v1/companies/'+b+'/postings'
@@ -104,7 +104,7 @@ def verify(x):
 def digest(rows,now,errors,n,skipped):
     status=f'{len(rows)} new matches' if rows else ('Search unavailable' if len(errors)==n else 'No new verified matches')
     heading='Job Alerts | '+now.strftime('%d %b %Y')+' | '+status
-    info=f'{n-len(errors)}/{n} employer feeds completed. Last 48 hours ending '+now.strftime('%d %b %Y %H:%M IST')+f'. Unverified links skipped: {skipped}.'
+    info=f'{n-len(errors)}/{n} employer feeds completed. Last 72 hours ending '+now.strftime('%d %b %Y %H:%M IST')+f'. Unverified links skipped: {skipped}.'
     if errors:info+=' Incomplete feeds: '+', '.join(errors)+'.'
     esc=html.escape
     msg='<html><body style="font:15px Arial;color:#142942"><h2>'+esc(heading)+'</h2><p>'+esc(info)+'</p>'
