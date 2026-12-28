@@ -32,11 +32,12 @@ def citymode(loc,mode):
     if m=='Remote' and rx(r'\bindia\b',loc):return (0,'India',m)
 def target(title):
     return rx(r'full[ -]?stack|backend|back.end|MERN|node\.?js|python|computer vision|software (developer|engineer)|AI (applications? |software )?engineer|machine learning engineer|applied AI|web developer',title) and not rx(r'\b(intern|lead|manager|staff|principal|test|QA|SDET|architect|director|contract|android|ios|sales|support|internship|trainee)\b',title)
-def assess(company,title,loc,mode,stamp,body,url,perm,salary=''):
+def assess(company,title,loc,mode,stamp,body,url,perm,salary='',source=''):
     place=citymode(loc,mode)
     if not place or not target(title) or not url:return
     if urlsplit(url).hostname not in ('jobs.ashbyhq.com','jobs.smartrecruiters.com','apply.smartrecruiters.com') or not url.startswith('https://'):return
     body=' '.join(html.unescape(re.sub('<[^>]+>',' ',body)).split())
+    summary=(body[:217].rsplit(' ',1)[0]+'...') if len(body)>220 else body
     if rx(r'fixed.term|contract.to.hire|temporary (position|role)|part.time (role|position)|employment type.{0,15}contract|pay (a |the )?(registration|application) fee|security deposit|telegram\.me|t\.me/',body):return
     if not perm and not rx(r'\bpermanent\b|indefinite contract',body):return
     yrs=rx(r'\b(\d{1,2})\s*\+?\s*(?:(?:to|[-–—])\s*(\d{1,2})\+?)?\s*(?:years?|yrs?)\b(?!\s*(?:ago|since|old|of existence))',body)
@@ -62,7 +63,7 @@ def assess(company,title,loc,mode,stamp,body,url,perm,salary=''):
     if days and m=='Remote':return
     if days:m+=' · '+days[0]
     date=datetime.fromisoformat(stamp.replace('Z','+00:00')).astimezone(IST).strftime('%d %b %Y %H:%M')
-    return dict(company=company,title=title,city=city,mode=m,date=date,exp=exp,pay=salary or 'Undisclosed',score=score,hits=', '.join(hits[:7]),gaps=', '.join(gaps[:4]) or 'None identified',url=url,rank=rank,key=norm(company+title))
+    return dict(company=company,title=title,city=city,mode=m,date=date,exp=exp,pay=salary or 'Undisclosed',score=score,hits=', '.join(hits[:7]),gaps=', '.join(gaps[:4]) or 'None identified',url=url,rank=rank,key=norm(company+title),summary=summary,source=source)
 def fetch(item,now):
     provider,b=item
     out=[]
@@ -72,7 +73,7 @@ def fetch(item,now):
             for j in data['jobs']:
                 if not fresh(j.get('publishedAt'),now) or j.get('employmentType')!='FullTime' or not j.get('isListed'):continue
                 for loc in [j['location']]+[l.get('location','') for l in j.get('secondaryLocations') or []]:
-                    x=assess(b,j['title'],loc,j.get('workplaceType'),j['publishedAt'],j.get('descriptionPlain') or '',j.get('applyUrl'),False,(j.get('compensation') or {}).get('scrapeableCompensationSalarySummary') or '')
+                    x=assess(b,j['title'],loc,j.get('workplaceType'),j['publishedAt'],j.get('descriptionPlain') or '',j.get('applyUrl'),False,(j.get('compensation') or {}).get('scrapeableCompensationSalarySummary') or '','Ashby')
                     if x:out.append(x);break
         else:
             base='https://api.smartrecruiters.com/v1/companies/'+b+'/postings'
@@ -87,7 +88,7 @@ def fetch(item,now):
                     if d['typeOfEmployment']['id']!='permanent' or norm(d['typeOfEmployment']['label'])!='fulltime':continue
                     mode='Hybrid' if loc.get('hybrid') else 'Remote' if loc.get('remote') else 'Onsite' if loc.get('remote')==loc.get('hybrid')==False else ''
                     body=' '.join(v.get('text') or '' for v in d['jobAd']['sections'].values() if isinstance(v,dict))
-                    x=assess(d['company']['name'],d['name'],loc.get('city','')+' India',mode,d['releasedDate'],body,d.get('applyUrl'),True)
+                    x=assess(d['company']['name'],d['name'],loc.get('city','')+' India',mode,d['releasedDate'],body,d.get('applyUrl'),True,'','SmartRecruiters')
                     if x:out.append(x)
                 if offset+100>=data['totalFound'] or not data['content'] or all(not fresh(j.get('releasedDate'),now) for j in data['content']):break
         return out,''
@@ -108,13 +109,47 @@ def digest(rows,now,errors,n,skipped):
     esc=html.escape
     msg='<html><body style="font:15px Arial;color:#142942"><h2>'+esc(heading)+'</h2><p>'+esc(info)+'</p>'
     if rows:
-        msg+='<table cellpadding="9" style="border-collapse:collapse" border="1"><tr bgcolor="#e6f3fa"><th>Role and application</th><th>Location / mode</th><th>Posted IST</th><th>Experience / pay</th><th>Fit and skills</th><th>Check these skills</th></tr>'
+        msg+='<table cellpadding="9" style="border-collapse:collapse;width:100%" border="1" bordercolor="#cbd5e1"><tr bgcolor="#e6f3fa" align="left"><th>Role &amp; details</th><th>Location / mode</th><th>Posted IST</th><th>Experience / pay</th><th>Fit &amp; skills</th><th>Apply directly</th></tr>'
         for i,x in enumerate(rows):
             v={k:esc(str(val)) for k,val in x.items()}
-            msg+='<tr><td>'+('<b>Top pick</b><br>' if i<3 else '')+'<a href="{url}">{title}</a><br>{company}</td><td>{city}<br>{mode}</td><td>{date}</td><td>{exp}<br>{pay}</td><td><b>{score}%</b><br>{hits}</td><td>{gaps}</td></tr>'.format(**v)
+            src=f' · {v["source"]}' if x.get('source') else ''
+            summary_html=f'<br><span style="color:#475569;font-size:13px">{v["summary"]}</span>' if x.get('summary') else ''
+            msg+='<tr><td>'+('<b>Top pick</b><br>' if i<3 else '')+'<a href="{url}" target="_blank" rel="noopener noreferrer"><b>{title}</b></a><br>{company}{src}{summary_html}</td><td>{city}<br>{mode}</td><td>{date}</td><td>{exp}<br>{pay}</td><td><b>{score}%</b><br>Matched: {hits}<br><span style="color:#64748b;font-size:13px">Check: {gaps}</span></td><td align="center"><a href="{url}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:8px 14px;background:#0b57d0;color:#ffffff;text-decoration:none;border-radius:4px;font-weight:bold;white-space:nowrap">Apply Now</a><br><span style="font-size:11px;color:#64748b;word-break:break-all"><a href="{url}" target="_blank" rel="noopener noreferrer">{url}</a></span></td></tr>'.format(src=src,summary_html=summary_html,**v)
         msg+='</table>'
     msg+='<p>Estimated fit uses your saved skills and project areas. Review requirements and pay on the employer page. No applications submitted.</p></body></html>'
     return heading,msg
+def plain_digest(title,rows):
+    lines=[title,'']
+    if not rows:lines.append('No new verified matches in this run.')
+    for i,x in enumerate(rows,1):
+        lines.extend([
+            f"{i}. {x['title']} — {x['company']}"+(f" ({x['source']})" if x.get('source') else ''),
+            f"   Location: {x['city']} | {x['mode']} | Posted: {x['date']} IST",
+            f"   Experience: {x['exp']} | Pay: {x['pay']} | Fit: {x['score']}%",
+            f"   Matched skills: {x['hits']} | Check: {x['gaps']}",
+            *( [f"   Details: {x['summary']}"] if x.get('summary') else [] ),
+            f"   Apply directly: {x['url']}",
+            ''
+        ])
+    return '\n'.join(lines)
+def write_summary(title,rows):
+    summary_path=os.getenv('GITHUB_STEP_SUMMARY')
+    if not summary_path:return
+    lines=[f'## {title}','']
+    if not rows:
+        lines.append('No new verified matches in this run.')
+    else:
+        lines.append('| # | Role | Company | Location / Mode | Experience / Pay | Fit | Matched Skills | Direct Apply |')
+        lines.append('| --- | --- | --- | --- | --- | --- | --- | --- |')
+        for i,x in enumerate(rows,1):
+            esc_md=lambda s:str(s).replace('|','/').replace('\n',' ')
+            lines.append(f"| {i} | **{esc_md(x['title'])}** | {esc_md(x['company'])} | {esc_md(x['city'])} ({esc_md(x['mode'])}) | {esc_md(x['exp'])} / {esc_md(x['pay'])} | {x['score']}% | {esc_md(x['hits'])} | [Apply Now]({x['url']}) |")
+        lines.append('')
+        lines.append('### Detected Job Details')
+        for i,x in enumerate(rows,1):
+            src=f" ({x['source']})" if x.get('source') else ''
+            lines.append(f"- **{i}. {x['title']} — {x['company']}{src}** ({x['score']}%): {x.get('summary','')} — [Apply directly]({x['url']})")
+    with open(summary_path,'a',encoding='utf-8') as f:f.write('\n'.join(lines)+'\n')
 def search(now):
     sources=[(p,b) for p,file in [('ashby','boards.txt'),('smart','smart.txt')] for b in (ROOT/file).read_text().split() if re.fullmatch(r'[\w.-]+',b)]
     hist=STATE/'sent.json'
@@ -138,10 +173,10 @@ def password():
     ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
     code="$ErrorActionPreference='Stop';$s=Get-Content -LiteralPath (Join-Path $env:LOCALAPPDATA 'MohanJobAlerts\\gmail.dat')|ConvertTo-SecureString;[System.Net.NetworkCredential]::new('', $s).Password"
     return subprocess.check_output([str(ps),'-NoProfile','-NonInteractive','-Command',code],timeout=30,text=True).strip().replace(' ','')
-def send(title,body):
+def send(title,body,text=None):
     if not MAIL or MAIL=='your-email@example.com':raise RuntimeError('GMAIL_EMAIL not configured')
     msg=EmailMessage();msg['From']=MAIL;msg['To']=MAIL;msg['Subject']=title
-    msg.set_content(title+'\nOpen this email in HTML for details.');msg.add_alternative(body,subtype='html')
+    msg.set_content(text or (title+'\nOpen this email in HTML for details.'));msg.add_alternative(body,subtype='html')
     pw=password()
     with smtplib.SMTP_SSL('smtp.gmail.com',465,timeout=35,context=ssl.create_default_context()) as server:
         server.login(MAIL,pw);server.send_message(msg)
@@ -154,10 +189,12 @@ def run(action):
     marker=STATE/'last.txt'
     if action=='daily' and marker.exists() and marker.read_text()==now.date().isoformat():return
     title,body,rows=search(now)
+    text=plain_digest(title,rows)
     (STATE/'latest.html').write_text('<meta charset="utf-8">'+body,encoding='utf8')
-    print(title)
+    print(text)
+    write_summary(title,rows)
     if action=='preview':return
-    send(title,body)
+    send(title,body,text)
     hist=STATE/'sent.json'
     seen=set(json.loads(hist.read_text()) if hist.exists() else [])
     for x in rows:seen.update([x['key'],x['url']])
