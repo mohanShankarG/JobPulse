@@ -190,8 +190,25 @@ def send(title,body,text=None):
     msg=EmailMessage();msg['From']=MAIL;msg['To']=MAIL;msg['Subject']=title
     msg.set_content(text or (title+'\nOpen this email in HTML for details.'));msg.add_alternative(body,subtype='html')
     pw=password()
-    with smtplib.SMTP_SSL('smtp.gmail.com',465,timeout=35,context=ssl.create_default_context()) as server:
-        server.login(MAIL,pw);server.send_message(msg)
+    context=ssl.create_default_context()
+    for port in (465,587):
+        sending=False
+        try:
+            if port==465:
+                client=smtplib.SMTP_SSL('smtp.gmail.com',port,timeout=35,context=context)
+            else:
+                client=smtplib.SMTP('smtp.gmail.com',port,timeout=35)
+            with client as server:
+                if port==587:
+                    server.starttls(context=context)
+                server.login(MAIL,pw)
+                sending=True
+                server.send_message(msg)
+            return
+        except (smtplib.SMTPServerDisconnected,ConnectionError,TimeoutError):
+            if sending or port==587:
+                raise
+            logging.warning('Gmail disconnected before send on 465. Trying STARTTLS on 587.')
 def run(action):
     now=datetime.now(IST)
     if action=='test':
