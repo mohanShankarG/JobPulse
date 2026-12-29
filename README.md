@@ -27,6 +27,19 @@
 - Built-in Windows **`curl.exe`** and internet access
 - A Gmail account with **2-Step Verification** and a dedicated 16-character **App Password**
 
+## Cloud Setup (Render Cron Job)
+
+JobPulse includes [`render.yaml`](render.yaml) to deploy directly on **Render** as a dedicated daily Cron Job (runs at **07:00 IST** / `01:30 UTC` daily, independent of GitHub Actions).
+
+1. Sign in at [render.com](https://render.com) → **New +** → **Blueprint** → connect **`mohanShankarG/JobPulse`**.
+2. Enter the two prompted environment variables:
+   - `GMAIL_EMAIL` — your Gmail address
+   - `GMAIL_APP_PASSWORD` — your 16-character Gmail App Password
+3. Click **Apply** to deploy `jobpulse-daily-alerts`, then click **Trigger Run** to test immediately.
+4. Once Render is active, disable the GitHub Actions workflow (`Actions → JobPulse Daily Alerts → ... → Disable workflow`) to avoid duplicate emails.
+
+> Note: Render Cron Jobs require a paid plan (e.g. Starter) and use an ephemeral filesystem — because `sent.json` does not persist across runs on Render Cron Jobs, the 72-hour window can re-send the same match on consecutive days.
+
 ## Cloud Setup (GitHub Actions — no PC required)
 
 JobPulse includes [`.github/workflows/jobpulse.yml`](.github/workflows/jobpulse.yml) to run automatically every day at **07:00 IST** (`01:30 UTC`) on GitHub-hosted Linux runners.

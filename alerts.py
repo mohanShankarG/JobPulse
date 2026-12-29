@@ -3,6 +3,7 @@ import sys, os, re, json, ssl, smtplib, subprocess, html, logging, shutil
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 ROOT=Path(__file__).resolve().parent
@@ -15,10 +16,15 @@ if not CFG_PATH.exists():CFG_PATH=ROOT/"settings.example.json"
 CFG=json.loads(CFG_PATH.read_text(encoding="utf-8-sig"))
 MAIL=os.getenv("GMAIL_EMAIL",CFG["email"]).strip()
 CURL=str(Path(os.environ["SystemRoot"])/"System32/curl.exe") if os.name=="nt" else "curl"
+HAS_CURL=bool(shutil.which(CURL) or (os.name=="nt" and Path(CURL).exists()))
 def rx(p,s): return re.search(p,s,re.I)
 def get(url):
-    raw=subprocess.check_output([CURL,'-q','-fsS','--proto','=https','--connect-timeout','8','--max-time','24',url],stderr=subprocess.DEVNULL,timeout=28)
-    return json.loads(raw)
+    if HAS_CURL:
+        raw=subprocess.check_output([CURL,'-q','-fsS','--proto','=https','--connect-timeout','8','--max-time','24',url],stderr=subprocess.DEVNULL,timeout=28)
+        return json.loads(raw)
+    if not url.startswith('https://'):raise ValueError('HTTPS required')
+    with urlopen(Request(url,headers={'User-Agent':'JobPulse/1.0'}),timeout=24,context=ssl.create_default_context()) as resp:
+        return json.loads(resp.read())
 def fresh(stamp,now):
     try:return timedelta(0)<=now-datetime.fromisoformat(stamp.replace('Z','+00:00'))<=timedelta(hours=72)
     except (ValueError,TypeError,AttributeError):return False
@@ -97,9 +103,15 @@ def fetch(item,now):
         return out,b
 def verify(x):
     try:
-        result=subprocess.run([CURL,'-q','-fsSL','--proto','=https','--proto-redir','=https','--max-redirs','4','--max-time','18','-w','\n%{url_effective}',x['url']],capture_output=True,timeout=22,check=True)
-        body,final=result.stdout.decode('utf8','replace').rsplit('\n',1)
-        return bool(body) and urlsplit(final).hostname in ('jobs.ashbyhq.com','jobs.smartrecruiters.com','apply.smartrecruiters.com') and len(urlsplit(final).path.strip('/').split('/'))>=2 and not rx('job is no longer available|no longer accepting applications|posting has expired|job has expired|job not found',body)
+        if HAS_CURL:
+            result=subprocess.run([CURL,'-q','-fsSL','--proto','=https','--proto-redir','=https','--max-redirs','4','--max-time','18','-w','\n%{url_effective}',x['url']],capture_output=True,timeout=22,check=True)
+            body,final=result.stdout.decode('utf8','replace').rsplit('\n',1)
+        else:
+            if not x['url'].startswith('https://'):return False
+            with urlopen(Request(x['url'],headers={'User-Agent':'JobPulse/1.0'}),timeout=18,context=ssl.create_default_context()) as resp:
+                final=resp.geturl()
+                body=resp.read().decode('utf8','replace')
+        return bool(body) and final.startswith('https://') and urlsplit(final).hostname in ('jobs.ashbyhq.com','jobs.smartrecruiters.com','apply.smartrecruiters.com') and len(urlsplit(final).path.strip('/').split('/'))>=2 and not rx('job is no longer available|no longer accepting applications|posting has expired|job has expired|job not found',body)
     except Exception:return False
 def digest(rows,now,errors,n,skipped):
     status=f'{len(rows)} new matches' if rows else ('Search unavailable' if len(errors)==n else 'No new verified matches')

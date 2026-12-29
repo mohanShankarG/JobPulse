@@ -1,0 +1,18 @@
+services:
+  - type: cron
+    name: jobpulse-daily-alerts
+    runtime: python
+    plan: starter
+    # 07:00 IST = 01:30 UTC daily
+    schedule: "30 1 * * *"
+    buildCommand: python --version
+    startCommand: python alerts.py daily
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: JOBPULSE_STATE_DIR
+        value: /tmp/jobpulse-state
+      - key: GMAIL_EMAIL
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
