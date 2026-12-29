@@ -2,8 +2,11 @@ name: JobPulse Daily Alerts
 
 on:
   schedule:
-    # 07:00 IST = 01:30 UTC
-    - cron: "30 1 * * *"
+    # Off-minute slots avoid GitHub Actions :00/:30 load drops (last.txt prevents duplicate emails)
+    # 06:47 IST = 01:17 UTC (primary)
+    - cron: "17 1 * * *"
+    # 08:17 IST = 02:47 UTC (backup retry)
+    - cron: "47 2 * * *"
   workflow_dispatch:
     inputs:
       action:
